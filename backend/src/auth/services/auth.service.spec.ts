@@ -3,8 +3,9 @@ import { AuthService } from './auth.service';
 import { UsersService } from '../../users/users.service';
 import { PasswordHashService } from './password-hash.service';
 import { JwtService } from '@nestjs/jwt';
+import { RefreshTokenService } from './refresh-token.service';
 import { RegisterDto } from '../dto/register.dto';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import { type PublicUser } from '../types/public-user.type';
 
 describe('AuthService', () => {
@@ -14,6 +15,9 @@ describe('AuthService', () => {
   const hashPasswordMock = jest.fn();
   const verifyPasswordMock = jest.fn();
   const signMock = jest.fn();
+  const createSessionMock = jest.fn();
+  const rotateMock = jest.fn();
+  const revokeFamilyByTokenMock = jest.fn();
 
   const hashedPassword = 'hashed-password';
   const registerDto: RegisterDto = {
@@ -55,6 +59,14 @@ describe('AuthService', () => {
           },
         },
         { provide: JwtService, useValue: { sign: signMock } },
+        {
+          provide: RefreshTokenService,
+          useValue: {
+            createSession: createSessionMock,
+            rotate: rotateMock,
+            revokeFamilyByToken: revokeFamilyByTokenMock,
+          },
+        },
       ],
     }).compile();
 
@@ -108,19 +120,94 @@ describe('AuthService', () => {
   });
 
   describe('login', () => {
-    it('should sign a payload containing only the user id', () => {
-      signMock.mockReturnValue('signed-token');
+    beforeEach(() => {
+      signMock.mockReturnValue('signed-access-token');
+      createSessionMock.mockResolvedValue('raw-refresh-token');
+    });
 
-      service.login(publicUser);
+    it('should sign an access token containing only the user id', async () => {
+      await service.login(publicUser);
 
       expect(signMock).toHaveBeenCalledWith({ sub: publicUser.id });
     });
 
-    it('should return the signed token as accessToken', () => {
-      signMock.mockReturnValue('signed-token');
+    it('should create a refresh token session for the user', async () => {
+      await service.login(publicUser);
 
-      const result = service.login(publicUser);
-      expect(result).toEqual({ accessToken: 'signed-token' });
+      expect(createSessionMock).toHaveBeenCalledWith(publicUser.id);
+    });
+
+    it('should return the access token and the refresh token', async () => {
+      const result = await service.login(publicUser);
+
+      expect(result).toStrictEqual({
+        accessToken: 'signed-access-token',
+        refreshToken: 'raw-refresh-token',
+      });
+    });
+
+    it('should fail when the refresh token session cannot be created', async () => {
+      createSessionMock.mockRejectedValue(new Error('database down'));
+
+      await expect(service.login(publicUser)).rejects.toThrow('database down');
+    });
+  });
+
+  describe('refresh', () => {
+    beforeEach(() => {
+      rotateMock.mockResolvedValue({
+        userId: 'uuid',
+        refreshToken: 'new-refresh-token',
+      });
+      signMock.mockReturnValue('new-access-token');
+    });
+
+    it('should rotate the received refresh token', async () => {
+      await service.refresh('old-refresh-token');
+
+      expect(rotateMock).toHaveBeenCalledWith('old-refresh-token');
+    });
+
+    it('should sign the access token for the user returned by the rotation', async () => {
+      await service.refresh('old-refresh-token');
+
+      expect(signMock).toHaveBeenCalledWith({ sub: 'uuid' });
+    });
+
+    it('should return the new access token and the new refresh token', async () => {
+      const result = await service.refresh('old-refresh-token');
+
+      expect(result).toStrictEqual({
+        accessToken: 'new-access-token',
+        refreshToken: 'new-refresh-token',
+      });
+    });
+
+    it('should not sign an access token when the rotation fails', async () => {
+      rotateMock.mockRejectedValue(new UnauthorizedException('refused'));
+
+      await expect(service.refresh('old-refresh-token')).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(signMock).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('logout', () => {
+    it('should revoke the family of the received refresh token', async () => {
+      revokeFamilyByTokenMock.mockResolvedValue(undefined);
+
+      await service.logout('raw-refresh-token');
+
+      expect(revokeFamilyByTokenMock).toHaveBeenCalledWith('raw-refresh-token');
+    });
+
+    it('should return nothing', async () => {
+      revokeFamilyByTokenMock.mockResolvedValue(undefined);
+
+      await expect(
+        service.logout('raw-refresh-token'),
+      ).resolves.toBeUndefined();
     });
   });
 

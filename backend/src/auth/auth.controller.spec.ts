@@ -2,9 +2,12 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from './services/auth.service';
 import { RegisterDto } from './dto/register.dto';
-import { ConflictException } from '@nestjs/common';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
+import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import type { AuthenticatedRequest } from './types/authenticated-request.type';
 import type { PublicUser } from './types/public-user.type';
+import type { AuthTokens } from './types/auth-token.type';
+import { LocalAuthGuard } from './guards/local-auth.guard';
 
 describe('AuthController', () => {
   let controller: AuthController;
@@ -12,11 +15,17 @@ describe('AuthController', () => {
   const authService = {
     register: jest.fn(),
     login: jest.fn(),
+    refresh: jest.fn(),
+    logout: jest.fn(),
   };
 
   const registerDto: RegisterDto = {
     pseudo: 'pseudoriginal',
     password: 'password1234',
+  };
+
+  const refreshTokenDto: RefreshTokenDto = {
+    refreshToken: 'raw-refresh-token',
   };
 
   const publicUser: PublicUser = {
@@ -26,6 +35,12 @@ describe('AuthController', () => {
     role: 'USER',
     createdAt: new Date(),
   };
+
+  const tokens: AuthTokens = {
+    accessToken: 'signed-access-token',
+    refreshToken: 'new-refresh-token',
+  };
+
   const request = { user: publicUser } as AuthenticatedRequest;
 
   beforeEach(async () => {
@@ -34,7 +49,10 @@ describe('AuthController', () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
       providers: [{ provide: AuthService, useValue: authService }],
-    }).compile();
+    })
+      .overrideGuard(LocalAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
 
     controller = module.get<AuthController>(AuthController);
   });
@@ -61,22 +79,64 @@ describe('AuthController', () => {
   });
 
   describe('login', () => {
-    const tokenResponse = { accessToken: 'signed-token' };
+    it('should pass the authenticated user to AuthService.login', async () => {
+      authService.login.mockResolvedValue(tokens);
 
-    it('should pass the authenticated user to AuthService.login', () => {
-      authService.login.mockReturnValue(tokenResponse);
-
-      controller.login(request);
+      await controller.login(request);
 
       expect(authService.login).toHaveBeenCalledWith(publicUser);
     });
 
-    it('should return the token given by AuthService.login', () => {
-      authService.login.mockReturnValue(tokenResponse);
+    it('should return the token given by AuthService.login', async () => {
+      authService.login.mockResolvedValue(tokens);
 
-      const result = controller.login(request);
+      const result = await controller.login(request);
 
-      expect(result).toBe(tokenResponse);
+      expect(result).toBe(tokens);
+    });
+  });
+
+  describe('refresh', () => {
+    it('should pass the refresh token to AuthService.refresh', async () => {
+      authService.refresh.mockResolvedValue(tokens);
+
+      await controller.refresh(refreshTokenDto);
+
+      expect(authService.refresh).toHaveBeenCalledWith('raw-refresh-token');
+    });
+
+    it('should return the tokens given by AuthService.refresh', async () => {
+      authService.refresh.mockResolvedValue(tokens);
+
+      const result = await controller.refresh(refreshTokenDto);
+
+      expect(result).toBe(tokens);
+    });
+
+    it('should propagate the error thrown by AuthService.refresh', async () => {
+      authService.refresh.mockRejectedValue(
+        new UnauthorizedException('refused'),
+      );
+
+      await expect(controller.refresh(refreshTokenDto)).rejects.toThrow(
+        UnauthorizedException,
+      );
+    });
+  });
+
+  describe('logout', () => {
+    it('should pass the refresh token to AuthService.logout', async () => {
+      authService.logout.mockResolvedValue(undefined);
+
+      await controller.logout(refreshTokenDto);
+
+      expect(authService.logout).toHaveBeenCalledWith('raw-refresh-token');
+    });
+
+    it('should return nothing', async () => {
+      authService.logout.mockResolvedValue(undefined);
+
+      await expect(controller.logout(refreshTokenDto)).resolves.toBeUndefined();
     });
   });
 

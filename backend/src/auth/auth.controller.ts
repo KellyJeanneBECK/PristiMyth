@@ -10,9 +10,11 @@ import {
 import { Public } from './decorator/public.decorator';
 import { AuthService } from './services/auth.service';
 import { RegisterDto } from './dto/register.dto';
+import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
 import type { AuthenticatedRequest } from './types/authenticated-request.type';
 import type { PublicUser } from './types/public-user.type';
+import type { AuthTokens } from './types/auth-token.type';
 
 @Controller('auth')
 export class AuthController {
@@ -28,8 +30,22 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   @HttpCode(200)
-  login(@Req() req: AuthenticatedRequest): { accessToken: string } {
+  login(@Req() req: AuthenticatedRequest): Promise<AuthTokens> {
     return this.authService.login(req.user);
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(200)
+  refresh(@Body() dto: RefreshTokenDto): Promise<AuthTokens> {
+    return this.authService.refresh(dto.refreshToken);
+  }
+
+  @Public()
+  @Post('logout')
+  @HttpCode(204)
+  logout(@Body() dto: RefreshTokenDto): Promise<void> {
+    return this.authService.logout(dto.refreshToken);
   }
 
   @Get('me')
