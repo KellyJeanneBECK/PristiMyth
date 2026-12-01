@@ -7,6 +7,7 @@ import {
   UseGuards,
   Req,
 } from '@nestjs/common';
+import { Throttle, minutes } from '@nestjs/throttler';
 import { Public } from './decorator/public.decorator';
 import { AuthService } from './services/auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -20,12 +21,14 @@ import type { AuthTokens } from './types/auth-token.type';
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
 
+  @Throttle({ default: { limit: 5, ttl: minutes(60) } })
   @Public()
   @Post('register')
   async register(@Body() dto: RegisterDto): Promise<void> {
     await this.authService.register(dto);
   }
 
+  @Throttle({ default: { limit: 10, ttl: minutes(15) } })
   @Public()
   @UseGuards(LocalAuthGuard)
   @Post('login')
@@ -34,6 +37,7 @@ export class AuthController {
     return this.authService.login(req.user);
   }
 
+  @Throttle({ default: { limit: 30, ttl: minutes(15) } })
   @Public()
   @Post('refresh')
   @HttpCode(200)
