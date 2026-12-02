@@ -1,0 +1,35 @@
+<form [formGroup]="loginForm" (ngSubmit)="submit()" class="highlight-text">
+  <label for="identifier" class="main-text">Entrez votre pseudo ou votre email :</label>
+  <input
+    id="'identifier"
+    formControlName="identifier"
+    type="text"
+    autocomplete="username"
+    class="main-input"
+  />
+  @if (
+    loginForm.controls.identifier.touched && loginForm.controls.identifier.hasError('required')
+  ) {
+    <span class="error-message">Pseudo ou email requis</span>
+  }
+
+  <label for="password" class="main-text">Entrez votre mot de passe :</label>
+  <input
+    id="password"
+    formControlName="password"
+    type="password"
+    autocomplete="current-password"
+    class="main-input"
+  />
+  @if (loginForm.controls.password.touched && loginForm.controls.password.hasError('required')) {
+    <span class="error-message">Mot de passe requis</span>
+  }
+
+  @if (errorMessage(); as message) {
+    <span class="error-message" role="alert">{{ message }}</span>
+  }
+
+  <button type="submit" class="main-btn" [disabled]="loading()">
+    {{ loading() ? 'Connexion en cours...' : '&gt; Se connecter' }}
+  </button>
+</form>
