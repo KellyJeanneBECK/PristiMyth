@@ -1,1 +1,12 @@
-
+.home-btn {
+  display: block;
+  margin-top: 8px;
+  padding: 8px;
+  text-decoration: none;
+  background-color: var(--color-primary);
+  color: var(--color-dark);
+  font-size: 1.25rem;
+}
+.home-btn:hover {
+  background-color: var(--color-secondary);
+}

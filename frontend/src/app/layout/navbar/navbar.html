@@ -3,6 +3,7 @@
   <button
     (click)="toggleMenu()"
     [attr.aria-expanded]="isMenuOpen()"
+    aria-controls="nav-links"
     type="button"
     class="nav-title nav-btn mobile"
   >
@@ -11,8 +12,14 @@
   <!-- Desktop title -->
   <p class="nav-title desktop">Navigation</p>
   <!-- Links -->
-  <ul [class.open]="isMenuOpen()" class="links">
-    <li><a routerLink="/">00/ Accueil</a></li>
+  <ul id="nav-links" [class.open]="isMenuOpen()" class="links">
+    <li><a routerLink="/" (click)="closeMenu()">00/ Accueil</a></li>
+    @if (isAuthenticated()) {
+      <li><button type="button" (click)="logout()">Se déconnecter</button></li>
+    } @else {
+      <li><a routerLink="/login" (click)="closeMenu()">Connexion</a></li>
+      <li><a routerLink="/register" (click)="closeMenu()">Inscription</a></li>
+    }
   </ul>
 </nav>
 

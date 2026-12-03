@@ -1,6 +1,13 @@
 <section class="highlight-text">
-  <p class="main-text">
-    Vous venez d’arriver dans la contrée de PristiMyth, un lieu où la puissance de l’IA vous permet
-    de donner vie à vos histoires.
-  </p>
+  @if (isAuthenticated()) {
+    <p class="main-text">Vous êtes connecté. Que faites-vous ensuite ?</p>
+  } @else {
+    <p class="main-text">
+      Vous venez d’arriver dans la contrée de PristiMyth, un lieu où la puissance de l’IA vous
+      permet de donner vie à vos histoires. Que faites-vous ?
+    </p>
+    <a routerLink="/login" class="home-btn"
+      >&gt; Je me connecte pour créer mes scénarios et avoir accès à mes parties sauvegardées.</a
+    >
+  }
 </section>
