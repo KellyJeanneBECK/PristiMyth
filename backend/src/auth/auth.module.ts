@@ -30,7 +30,7 @@ import { getPositiveIntegerConfig } from '../common/config/get-positive-int-conf
     JwtModule.registerAsync({
       useFactory: (configService: ConfigService) => ({
         secret: configService.getOrThrow<string>('JWT_SECRET'),
-        signOption: {
+        signOptions: {
           expiresIn: getPositiveIntegerConfig(
             configService,
             'JWT_ACCESS_TTL_SECONDS',
