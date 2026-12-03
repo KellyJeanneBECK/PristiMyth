@@ -20,6 +20,11 @@
     "test:debug": "node --inspect-brk --experimental-vm-modules -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
     "test:e2e": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config ./test/jest-e2e.json"
   },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "^3.22.1"
+    }
+  },
   "dependencies": {
     "@nestjs/common": "^12.4.2",
     "@nestjs/config": "^12.1.1",
