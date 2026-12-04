@@ -1,5 +1,6 @@
-import { Component, signal, computed } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, signal, computed, inject } from '@angular/core';
+import { RouterLink, Router } from '@angular/router';
+import { AuthService } from '../../core/auth/services/auth-service';
 
 @Component({
   imports: [RouterLink],
@@ -8,13 +9,25 @@ import { RouterLink } from '@angular/router';
   templateUrl: './navbar.html',
 })
 export class Navbar {
-  readonly isMenuOpen = signal(false);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  protected readonly isAuthenticated = this.authService.isAuthenticated;
 
-  titleMenu = computed(() => {
+  readonly isMenuOpen = signal(false);
+  readonly titleMenu = computed(() => {
     return this.isMenuOpen() ? 'Fermer navigation' : 'Ouvrir navigation';
   });
 
-  toggleMenu() {
+  toggleMenu(): void {
     this.isMenuOpen.set(!this.isMenuOpen());
+  }
+  closeMenu(): void {
+    this.isMenuOpen.set(false);
+  }
+
+  logout(): void {
+    this.closeMenu();
+    this.authService.logout().subscribe();
+    void this.router.navigateByUrl('/');
   }
 }

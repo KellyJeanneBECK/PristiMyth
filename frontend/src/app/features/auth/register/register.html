@@ -1,0 +1,75 @@
+<form [formGroup]="registerForm" (ngSubmit)="submit()" class="highlight-text">
+  <label for="pseudo" class="main-text">Entrez un pseudo :</label>
+  <input
+    id="pseudo"
+    formControlName="pseudo"
+    type="text"
+    autocomplete="username"
+    class="main-input"
+  />
+  @if (registerForm.controls.pseudo.touched) {
+    @if (registerForm.controls.pseudo.hasError('required')) {
+      <span class="error-message">Pseudo requis</span>
+    } @else if (registerForm.controls.pseudo.hasError('minlength')) {
+      <span class="error-message">Le pseudo doit faire au moins 3 caractères</span>
+    } @else if (registerForm.controls.pseudo.hasError('maxlength')) {
+      <span class="error-message">Le pseudo ne peut pas dépasser 50 caractères</span>
+    } @else if (registerForm.controls.pseudo.hasError('pattern')) {
+      <span class="error-message">
+        Le pseudo ne peut contenir que des lettres, chiffres, "_", "." et "-"
+      </span>
+    }
+  }
+
+  <label for="email" class="main-text">Entrez un email (facultatif) :</label>
+  <input id="email" formControlName="email" type="email" autocomplete="email" class="main-input" />
+  @if (registerForm.controls.email.touched) {
+    @if (registerForm.controls.email.hasError('email')) {
+      <span class="error-message">Email invalide</span>
+    } @else if (registerForm.controls.email.hasError('maxlength')) {
+      <span class="error-message">L'email ne peut pas dépasser 254 caractères</span>
+    }
+  }
+
+  <label for="password" class="main-text">Entrez un mot de passe :</label>
+  <input
+    id="password"
+    formControlName="password"
+    type="password"
+    autocomplete="new-password"
+    class="main-input"
+  />
+  @if (registerForm.controls.password.touched) {
+    @if (registerForm.controls.password.hasError('required')) {
+      <span class="error-message">Mot de passe requis</span>
+    } @else if (registerForm.controls.password.hasError('minlength')) {
+      <span class="error-message">Le mot de passe doit faire au moins 12 caractères</span>
+    } @else if (registerForm.controls.password.hasError('maxlength')) {
+      <span class="error-message">Le mot de passe ne peut pas dépasser 128 caractères</span>
+    }
+  }
+
+  <label for="confirm-password" class="main-text">Entrez la confirmation du mot de passe :</label>
+  <input
+    id="confirm-password"
+    formControlName="confirmPassword"
+    type="password"
+    autocomplete="new-password"
+    class="main-input"
+  />
+  @if (registerForm.controls.confirmPassword.touched) {
+    @if (registerForm.controls.confirmPassword.hasError('required')) {
+      <span class="error-message">Confirmation du mot de passe requise</span>
+    } @else if (registerForm.hasError('passwordMismatch')) {
+      <span class="error-message">Les mots de passe ne correspondent pas.</span>
+    }
+  }
+
+  @if (errorMessage(); as message) {
+    <span class="error-message" role="alert">{{ message }}</span>
+  }
+
+  <button type="submit" class="main-btn" [disabled]="loading()">
+    {{ loading() ? 'Inscription en cours...' : "&gt; S'inscrire" }}
+  </button>
+</form>

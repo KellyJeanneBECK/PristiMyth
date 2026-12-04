@@ -56,7 +56,9 @@ nav {
     overflow-y: auto;
 
     @media (min-width: $breakpoint-desktop) {
-      display: block;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
       border-right: var(--border-nav);
       border-left: none;
       padding: var(--size-nav-padding-y) 0 var(--size-main-padding-y) var(--size-main-padding-x);
@@ -66,19 +68,25 @@ nav {
     }
 
     li {
-      a {
+      a,
+      button {
+        font-size: 1rem;
         text-decoration: none;
         color: var(--color-dark);
         background-color: var(--color-secondary);
+        border: none;
       }
-      a:hover {
+      a:hover,
+      button:hover {
         color: var(--color-light);
         background-color: var(--color-highlight);
       }
     }
   }
   .links.open {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
   }
 }
 

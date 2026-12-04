@@ -7,8 +7,49 @@ generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
   moduleFormat = "cjs"
+  importFileExtension = ""
 }
 
 datasource db {
   provider = "postgresql"
+  schemas = ["accounts"]
+}
+
+model User {
+  id            String    @id @db.Uuid @default(uuid(7))
+  pseudo        String    @unique
+  email         String?   @unique
+  passwordHash  String    @map("password_hash")
+  role          Role      @default(USER)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  RefreshTokens RefreshToken[]
+
+  @@schema("accounts")
+  @@map("users")
+}
+
+enum Role {
+  USER
+  ADMIN
+
+  @@schema("accounts")
+  @@map("role")
+}
+
+model RefreshToken {
+  id        String    @id @db.Uuid @default(uuid(7))
+  tokenHash String    @unique @map("token_hash")
+  createdAt DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
+  expiresAt DateTime  @db.Timestamptz(3) @map("expires_at")
+  usedAt    DateTime? @db.Timestamptz(3) @map("used_at")
+  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
+  familyId  String    @db.Uuid @map("family_id")
+  userId    String    @db.Uuid @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@schema("accounts")
+  @@map("refresh_tokens")
+  
+  @@index([userId])
+  @@index([familyId])
 }
