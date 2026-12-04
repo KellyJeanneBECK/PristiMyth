@@ -68,12 +68,16 @@ nav {
     }
 
     li {
-      a {
+      a,
+      button {
+        font-size: 1rem;
         text-decoration: none;
         color: var(--color-dark);
         background-color: var(--color-secondary);
+        border: none;
       }
-      a:hover {
+      a:hover,
+      button:hover {
         color: var(--color-light);
         background-color: var(--color-highlight);
       }
