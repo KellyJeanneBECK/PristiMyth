@@ -5,15 +5,14 @@ import {
   Get,
   HttpCode,
   UseGuards,
-  Req,
 } from '@nestjs/common';
 import { Throttle, minutes } from '@nestjs/throttler';
 import { Public } from './decorator/public.decorator';
+import { CurrentUser } from './decorator/current-user.decorator';
 import { AuthService } from './services/auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LocalAuthGuard } from './guards/local-auth.guard';
-import type { AuthenticatedRequest } from './types/authenticated-request.type';
 import type { PublicUser } from './types/public-user.type';
 import type { AuthTokens } from './types/auth-token.type';
 
@@ -33,8 +32,8 @@ export class AuthController {
   @UseGuards(LocalAuthGuard)
   @Post('login')
   @HttpCode(200)
-  login(@Req() req: AuthenticatedRequest): Promise<AuthTokens> {
-    return this.authService.login(req.user);
+  login(@CurrentUser() user: PublicUser): Promise<AuthTokens> {
+    return this.authService.login(user);
   }
 
   @Throttle({ default: { limit: 30, ttl: minutes(15) } })
@@ -53,7 +52,7 @@ export class AuthController {
   }
 
   @Get('me')
-  me(@Req() req: AuthenticatedRequest): PublicUser {
-    return req.user;
+  me(@CurrentUser() user: PublicUser): PublicUser {
+    return user;
   }
 }

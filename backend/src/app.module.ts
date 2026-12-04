@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { ScenariosModule } from './scenarios/scenarios.module';
 
 @Module({
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
@@ -28,6 +29,7 @@ import { APP_GUARD } from '@nestjs/core';
         },
       ],
     }),
+    ScenariosModule,
   ],
   controllers: [AppController],
 })

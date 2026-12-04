@@ -4,7 +4,6 @@ import { AuthService } from './services/auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
-import type { AuthenticatedRequest } from './types/authenticated-request.type';
 import type { PublicUser } from './types/public-user.type';
 import type { AuthTokens } from './types/auth-token.type';
 import { LocalAuthGuard } from './guards/local-auth.guard';
@@ -40,8 +39,6 @@ describe('AuthController', () => {
     accessToken: 'signed-access-token',
     refreshToken: 'new-refresh-token',
   };
-
-  const request = { user: publicUser } as AuthenticatedRequest;
 
   beforeEach(async () => {
     jest.resetAllMocks();
@@ -82,7 +79,7 @@ describe('AuthController', () => {
     it('should pass the authenticated user to AuthService.login', async () => {
       authService.login.mockResolvedValue(tokens);
 
-      await controller.login(request);
+      await controller.login(publicUser);
 
       expect(authService.login).toHaveBeenCalledWith(publicUser);
     });
@@ -90,7 +87,7 @@ describe('AuthController', () => {
     it('should return the token given by AuthService.login', async () => {
       authService.login.mockResolvedValue(tokens);
 
-      const result = await controller.login(request);
+      const result = await controller.login(publicUser);
 
       expect(result).toBe(tokens);
     });
@@ -142,7 +139,7 @@ describe('AuthController', () => {
 
   describe('me', () => {
     it('should return the authenticated user', () => {
-      const result = controller.me(request);
+      const result = controller.me(publicUser);
       expect(result).toBe(publicUser);
     });
   });
