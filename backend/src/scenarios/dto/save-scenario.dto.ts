@@ -16,12 +16,12 @@ import { QuestionDto } from './question.dto';
 
 export class SaveScenarioDto {
   @IsString()
-  @Matches(NOT_BLANK_PATTERN, { message: '$property musty not be blank' })
+  @Matches(NOT_BLANK_PATTERN, { message: '$property must not be blank' })
   @MaxLength(SCENARIO_LIMITS.TITLE_MAX_LENGTH)
   title: string;
 
   @IsString()
-  @Matches(NOT_BLANK_PATTERN, { message: '$property musty not be blank' })
+  @Matches(NOT_BLANK_PATTERN, { message: '$property must not be blank' })
   @MaxLength(SCENARIO_LIMITS.SYNOPSIS_MAX_LENGTH)
   synopsis: string;
 
