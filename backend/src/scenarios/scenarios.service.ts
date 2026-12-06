@@ -135,6 +135,42 @@ export class ScenariosService {
   }
 
   // ---------------------------------------------------------------------------
+  // PUT
+  // ---------------------------------------------------------------------------
+
+  async updateScenario(
+    id: string,
+    authorId: string,
+    dto: SaveScenarioDto,
+  ): Promise<void> {
+    const questions = dto.questions ?? [];
+    this.assertQuestionsAreConsistent(questions);
+    await this.assertCanEdit(id, authorId);
+
+    await this.prisma.$transaction([
+      this.prisma.question.deleteMany({ where: { scenarioId: id } }),
+      this.prisma.authorContext.deleteMany({ where: { scenarioId: id } }),
+      this.prisma.scenarioTag.deleteMany({ where: { scenarioId: id } }),
+
+      this.prisma.scenario.update({
+        where: { id },
+        data: {
+          title: dto.title,
+          synopsis: dto.synopsis,
+          mainPrompt: dto.mainPrompt,
+          visibility: dto.visibility,
+          questions: { create: this.buildQuestionsCreate(questions) },
+          contexts: { create: this.buildContextsCreate(dto.contexts ?? []) },
+          scenarioTags: {
+            create: this.buildScenarioTagsCreate(dto.tags ?? []),
+          },
+        },
+        select: { id: true },
+      }),
+    ]);
+  }
+
+  // ---------------------------------------------------------------------------
   // Private methods
   // ---------------------------------------------------------------------------
 
@@ -148,6 +184,17 @@ export class ScenariosService {
           `Question "${question.variableName}" is a free text question and cannot have options`,
         );
       }
+    }
+  }
+
+  private async assertCanEdit(id: string, authorId: string): Promise<void> {
+    const scenario = await this.prisma.scenario.findFirst({
+      where: { id, authorId, ...notDeleted },
+      select: { id: true },
+    });
+
+    if (!scenario) {
+      throw new NotFoundException('Scenario not found');
     }
   }
 

@@ -27,7 +27,16 @@ import type {
 describe('ScenariosService', () => {
   let service: ScenariosService;
   let prismaMock: {
-    scenario: { create: jest.Mock; findMany: jest.Mock; findFirst: jest.Mock };
+    $transaction: jest.Mock;
+    scenario: {
+      create: jest.Mock;
+      update: jest.Mock;
+      findMany: jest.Mock;
+      findFirst: jest.Mock;
+    };
+    question: { deleteMany: jest.Mock };
+    authorContext: { deleteMany: jest.Mock };
+    scenarioTag: { deleteMany: jest.Mock };
   };
 
   const authorId = 'author-uuid';
@@ -91,10 +100,19 @@ describe('ScenariosService', () => {
 
   beforeEach(async () => {
     prismaMock = {
+      $transaction: jest.fn().mockResolvedValue([]),
       scenario: {
         create: jest.fn().mockResolvedValue({ id: 'scenario-uuid' }),
+        update: jest.fn().mockReturnValue('update-scenario'),
         findMany: jest.fn().mockResolvedValue([]),
         findFirst: jest.fn().mockResolvedValue(null),
+      },
+      question: { deleteMany: jest.fn().mockReturnValue('delete-questions') },
+      authorContext: {
+        deleteMany: jest.fn().mockReturnValue('delete-contexts'),
+      },
+      scenarioTag: {
+        deleteMany: jest.fn().mockReturnValue('delete-scenario-tags'),
       },
     };
 
@@ -357,6 +375,139 @@ describe('ScenariosService', () => {
       await expect(
         service.findScenarioDetail(scenarioId, 'other-user-uuid'),
       ).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  describe('updateScenario', () => {
+    const allowEdit = () =>
+      prismaMock.scenario.findFirst.mockResolvedValue({ id: scenarioId });
+
+    it('should check that the user is the author of a published scenario', async () => {
+      allowEdit();
+
+      await service.updateScenario(scenarioId, authorId, buildDto());
+
+      expect(prismaMock.scenario.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: scenarioId,
+          authorId,
+          status: ScenarioStatus.PUBLISHED,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('should throw NotFoundException without writing when the user cannot edit the scenario', async () => {
+      await expect(
+        service.updateScenario(scenarioId, 'other-user-uuid', buildDto()),
+      ).rejects.toThrow(NotFoundException);
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should reject a free text question with options before any database call', async () => {
+      const dto = buildDto({
+        questions: [buildQuestion({ options: ['Option inutile'] })],
+      });
+
+      await expect(
+        service.updateScenario(scenarioId, authorId, dto),
+      ).rejects.toThrow(BadRequestException);
+      expect(prismaMock.scenario.findFirst).not.toHaveBeenCalled();
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should delete the children of the scenario only', async () => {
+      allowEdit();
+
+      await service.updateScenario(scenarioId, authorId, buildDto());
+
+      const where = { where: { scenarioId } };
+      expect(prismaMock.question.deleteMany).toHaveBeenCalledWith(where);
+      expect(prismaMock.authorContext.deleteMany).toHaveBeenCalledWith(where);
+      expect(prismaMock.scenarioTag.deleteMany).toHaveBeenCalledWith(where);
+    });
+
+    it('should update the fields and recreate the children', async () => {
+      allowEdit();
+      const dto = buildDto({
+        visibility: Visibility.PUBLIC,
+        questions: [
+          buildQuestion({
+            type: QuestionType.SINGLE_CHOICE,
+            label: 'Quelle classe ?',
+            variableName: 'classe',
+            options: ['Guerrier', 'Mage'],
+          }),
+        ],
+        contexts: ['La crypte est hantée.'],
+        tags: [' Fantasy '],
+      });
+
+      await service.updateScenario(scenarioId, authorId, dto);
+
+      expect(prismaMock.scenario.update).toHaveBeenCalledWith({
+        where: { id: scenarioId },
+        data: {
+          title: dto.title,
+          synopsis: dto.synopsis,
+          mainPrompt: dto.mainPrompt,
+          visibility: Visibility.PUBLIC,
+          questions: {
+            create: [
+              {
+                type: QuestionType.SINGLE_CHOICE,
+                label: 'Quelle classe ?',
+                variableName: 'classe',
+                position: 0,
+                questionOptions: {
+                  create: [
+                    { label: 'Guerrier', position: 0 },
+                    { label: 'Mage', position: 1 },
+                  ],
+                },
+              },
+            ],
+          },
+          contexts: {
+            create: [{ content: 'La crypte est hantée.', position: 0 }],
+          },
+          scenarioTags: {
+            create: [
+              {
+                tag: {
+                  connectOrCreate: {
+                    where: { name: 'fantasy' },
+                    create: { name: 'fantasy' },
+                  },
+                },
+              },
+            ],
+          },
+        },
+        select: { id: true },
+      });
+    });
+
+    it('should run the deletions then the update in a single transaction, in this order', async () => {
+      allowEdit();
+
+      await service.updateScenario(scenarioId, authorId, buildDto());
+
+      expect(prismaMock.$transaction).toHaveBeenCalledTimes(1);
+      expect(prismaMock.$transaction).toHaveBeenCalledWith([
+        'delete-questions',
+        'delete-contexts',
+        'delete-scenario-tags',
+        'update-scenario',
+      ]);
+    });
+
+    it('should return nothing', async () => {
+      allowEdit();
+
+      await expect(
+        service.updateScenario(scenarioId, authorId, buildDto()),
+      ).resolves.toBeUndefined();
     });
   });
 });

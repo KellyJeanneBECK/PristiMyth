@@ -2,9 +2,11 @@ import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
 } from '@nestjs/common';
 import { ScenariosService } from './scenarios.service';
 import { minutes, Throttle } from '@nestjs/throttler';
@@ -56,5 +58,15 @@ export class ScenariosController {
     @CurrentUser() user?: PublicUser,
   ): Promise<ScenarioDetail> {
     return this.scenarioService.findScenarioDetail(id, user?.id);
+  }
+
+  @Put(':id')
+  @HttpCode(204)
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: PublicUser,
+    @Body() dto: SaveScenarioDto,
+  ): Promise<void> {
+    return this.scenarioService.updateScenario(id, user.id, dto);
   }
 }

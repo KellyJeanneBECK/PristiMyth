@@ -15,6 +15,7 @@ describe('ScenariosController', () => {
 
   const scenariosService = {
     createScenario: jest.fn(),
+    updateScenario: jest.fn(),
     findPublicScenarios: jest.fn(),
     findMyScenarios: jest.fn(),
     findMyScenarioForEditor: jest.fn(),
@@ -194,6 +195,38 @@ describe('ScenariosController', () => {
       );
 
       await expect(controller.findDetail(scenarioId)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('update', () => {
+    it('should pass the scenario id, the author id and the DTO to ScenariosService.updateScenario', async () => {
+      scenariosService.updateScenario.mockResolvedValue(undefined);
+
+      await controller.update(scenarioId, user, dto);
+
+      expect(scenariosService.updateScenario).toHaveBeenCalledWith(
+        scenarioId,
+        'author-uuid',
+        dto,
+      );
+    });
+
+    it('should return nothing', async () => {
+      scenariosService.updateScenario.mockResolvedValue(undefined);
+
+      await expect(
+        controller.update(scenarioId, user, dto),
+      ).resolves.toBeUndefined();
+    });
+
+    it('should propagate the NotFoundException', async () => {
+      scenariosService.updateScenario.mockRejectedValue(
+        new NotFoundException('Scenario not found'),
+      );
+
+      await expect(controller.update(scenarioId, user, dto)).rejects.toThrow(
         NotFoundException,
       );
     });
