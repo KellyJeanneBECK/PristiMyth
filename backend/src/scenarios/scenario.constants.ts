@@ -21,3 +21,5 @@ export const SCENARIO_LIMITS = {
 export const NOT_BLANK_PATTERN = /\S/;
 
 export const VARIABLE_NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
+
+export const CATALOG_MAX_RESULTS = 50;

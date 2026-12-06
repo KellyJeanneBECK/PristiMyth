@@ -1,13 +1,46 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../prisma.service';
 import { SaveScenarioDto } from './dto/save-scenario.dto';
 import { QuestionDto } from './dto/question.dto';
-import { QuestionType } from '../generated/prisma/enums';
+import {
+  QuestionType,
+  ScenarioStatus,
+  Visibility,
+} from '../generated/prisma/enums';
 import { Prisma } from '../generated/prisma/client';
+import type { ScenarioCard } from './types/scenario-card.type';
+import {
+  myScenarioCardSelect,
+  scenarioCardSelect,
+  scenarioDetailSelect,
+  scenarioEditorSelect,
+} from './selects/scenario.selects';
+import {
+  toMyScenarioCard,
+  toScenarioCard,
+  toScenarioDetail,
+  toScenarioEditor,
+} from './mappers/scenario.mappers';
+import { CATALOG_MAX_RESULTS } from './scenario.constants';
+import type { MyScenarioCard } from './types/my-scenario-card.type';
+import type { ScenarioEditor } from './types/scenario-editor.type';
+import type { ScenarioDetail } from './types/scenario-detail.type';
+
+const notDeleted = {
+  status: ScenarioStatus.PUBLISHED,
+} satisfies Prisma.ScenarioWhereInput;
 
 @Injectable()
 export class ScenariosService {
   constructor(private readonly prisma: PrismaService) {}
+
+  // ---------------------------------------------------------------------------
+  // POST
+  // ---------------------------------------------------------------------------
 
   private normalizeTags(tags: string[]): string[] {
     return [...new Set(tags.map((tag) => tag.trim().toLowerCase()))];
@@ -35,6 +68,75 @@ export class ScenariosService {
     });
     return scenario;
   }
+
+  // ---------------------------------------------------------------------------
+  // GET
+  // ---------------------------------------------------------------------------
+
+  async findPublicScenarios(): Promise<ScenarioCard[]> {
+    const rows = await this.prisma.scenario.findMany({
+      where: { visibility: Visibility.PUBLIC, ...notDeleted },
+      select: scenarioCardSelect,
+      orderBy: { createdAt: 'desc' },
+      take: CATALOG_MAX_RESULTS,
+    });
+
+    return rows.map((row) => toScenarioCard(row));
+  }
+
+  async findMyScenarios(authorId: string): Promise<MyScenarioCard[]> {
+    const rows = await this.prisma.scenario.findMany({
+      where: { authorId, ...notDeleted },
+      select: myScenarioCardSelect,
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    return rows.map((row) => toMyScenarioCard(row));
+  }
+
+  async findMyScenarioForEditor(
+    id: string,
+    authorId: string,
+  ): Promise<ScenarioEditor> {
+    const row = await this.prisma.scenario.findFirst({
+      where: { id, authorId, ...notDeleted },
+      select: scenarioEditorSelect,
+    });
+
+    if (!row) {
+      throw new NotFoundException('Scenario not found');
+    }
+
+    return toScenarioEditor(row);
+  }
+
+  async findScenarioDetail(
+    id: string,
+    currentUserId?: string,
+  ): Promise<ScenarioDetail> {
+    const visibleTo: Prisma.ScenarioWhereInput[] = currentUserId
+      ? [{ visibility: Visibility.PUBLIC }, { authorId: currentUserId }]
+      : [{ visibility: Visibility.PUBLIC }];
+
+    const row = await this.prisma.scenario.findFirst({
+      where: {
+        id,
+        ...notDeleted,
+        OR: visibleTo,
+      },
+      select: scenarioDetailSelect,
+    });
+
+    if (!row) {
+      throw new NotFoundException('Scenario not found');
+    }
+
+    return toScenarioDetail(row, currentUserId);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Private methods
+  // ---------------------------------------------------------------------------
 
   /** A FREE_TEXT question cannot have options */
   private assertQuestionsAreConsistent(questions: QuestionDto[]): void {
