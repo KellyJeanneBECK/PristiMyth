@@ -1,8 +1,13 @@
-import { Injectable, CanActivate, ExecutionContext } from '@nestjs/common';
+import {
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from '../decorator/public.decorator';
-import { Observable } from 'rxjs';
+import type { PublicUser } from '../types/public-user.type';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') implements CanActivate {
@@ -10,17 +15,29 @@ export class JwtAuthGuard extends AuthGuard('jwt') implements CanActivate {
     super();
   }
 
-  canActivate(
+  handleRequest<TUser = PublicUser>(
+    err: unknown,
+    user: TUser | false,
+    _info: unknown,
     context: ExecutionContext,
-  ): boolean | Promise<boolean> | Observable<boolean> {
-    const bypass = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
-      context.getHandler(),
-      context.getClass(),
-    ]);
-    if (bypass) {
-      return true;
+  ): TUser | undefined {
+    if (!err && user) {
+      return user;
     }
 
-    return super.canActivate(context);
+    if (this.isPublicRoute(context)) {
+      return undefined;
+    }
+
+    throw err ?? new UnauthorizedException();
+  }
+
+  private isPublicRoute(context: ExecutionContext): boolean {
+    return (
+      this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]) ?? false
+    );
   }
 }
