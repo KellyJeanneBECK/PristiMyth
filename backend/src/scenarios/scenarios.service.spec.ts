@@ -510,4 +510,66 @@ describe('ScenariosService', () => {
       ).resolves.toBeUndefined();
     });
   });
+
+  describe('deleteScenario', () => {
+    const allowEdit = () =>
+      prismaMock.scenario.findFirst.mockResolvedValue({ id: scenarioId });
+
+    beforeEach(() => {
+      prismaMock.scenario.update.mockResolvedValue({ id: scenarioId });
+    });
+
+    it('should check that the user is the author of a published scenario', async () => {
+      allowEdit();
+
+      await service.deleteScenario(scenarioId, authorId);
+
+      expect(prismaMock.scenario.findFirst).toHaveBeenCalledWith({
+        where: {
+          id: scenarioId,
+          authorId,
+          status: ScenarioStatus.PUBLISHED,
+        },
+        select: { id: true },
+      });
+    });
+
+    it('should throw NotFoundException without updating when the user cannot delete the scenario', async () => {
+      await expect(
+        service.deleteScenario(scenarioId, 'other-user-uuid'),
+      ).rejects.toThrow(NotFoundException);
+      expect(prismaMock.scenario.update).not.toHaveBeenCalled();
+    });
+
+    it('should only set the status to DELETED', async () => {
+      allowEdit();
+
+      await service.deleteScenario(scenarioId, authorId);
+
+      expect(prismaMock.scenario.update).toHaveBeenCalledWith({
+        where: { id: scenarioId },
+        data: { status: ScenarioStatus.DELETED },
+        select: { id: true },
+      });
+    });
+
+    it('should keep the children of the scenario', async () => {
+      allowEdit();
+
+      await service.deleteScenario(scenarioId, authorId);
+
+      expect(prismaMock.question.deleteMany).not.toHaveBeenCalled();
+      expect(prismaMock.authorContext.deleteMany).not.toHaveBeenCalled();
+      expect(prismaMock.scenarioTag.deleteMany).not.toHaveBeenCalled();
+      expect(prismaMock.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('should return nothing', async () => {
+      allowEdit();
+
+      await expect(
+        service.deleteScenario(scenarioId, authorId),
+      ).resolves.toBeUndefined();
+    });
+  });
 });

@@ -16,6 +16,7 @@ describe('ScenariosController', () => {
   const scenariosService = {
     createScenario: jest.fn(),
     updateScenario: jest.fn(),
+    deleteScenario: jest.fn(),
     findPublicScenarios: jest.fn(),
     findMyScenarios: jest.fn(),
     findMyScenarioForEditor: jest.fn(),
@@ -227,6 +228,37 @@ describe('ScenariosController', () => {
       );
 
       await expect(controller.update(scenarioId, user, dto)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('remove', () => {
+    it('should pass the scenario id and the author id to ScenariosService.deleteScenario', async () => {
+      scenariosService.deleteScenario.mockResolvedValue(undefined);
+
+      await controller.remove(scenarioId, user);
+
+      expect(scenariosService.deleteScenario).toHaveBeenCalledWith(
+        scenarioId,
+        'author-uuid',
+      );
+    });
+
+    it('should return nothing', async () => {
+      scenariosService.deleteScenario.mockResolvedValue(undefined);
+
+      await expect(
+        controller.remove(scenarioId, user),
+      ).resolves.toBeUndefined();
+    });
+
+    it('should propagate the NotFoundException', async () => {
+      scenariosService.deleteScenario.mockRejectedValue(
+        new NotFoundException('Scenario not found'),
+      );
+
+      await expect(controller.remove(scenarioId, user)).rejects.toThrow(
         NotFoundException,
       );
     });

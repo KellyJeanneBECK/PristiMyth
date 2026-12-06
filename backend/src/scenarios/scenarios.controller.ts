@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Param,
@@ -68,5 +69,14 @@ export class ScenariosController {
     @Body() dto: SaveScenarioDto,
   ): Promise<void> {
     return this.scenarioService.updateScenario(id, user.id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(204)
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: PublicUser,
+  ): Promise<void> {
+    return this.scenarioService.deleteScenario(id, user.id);
   }
 }

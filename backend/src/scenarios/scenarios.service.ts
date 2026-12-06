@@ -171,8 +171,25 @@ export class ScenariosService {
   }
 
   // ---------------------------------------------------------------------------
+  // DELETE
+  // ---------------------------------------------------------------------------
+
+  async deleteScenario(id: string, authorId: string): Promise<void> {
+    await this.assertCanEdit(id, authorId);
+    await this.softDelete(id);
+  }
+
+  // ---------------------------------------------------------------------------
   // Private methods
   // ---------------------------------------------------------------------------
+
+  private async softDelete(id: string): Promise<void> {
+    await this.prisma.scenario.update({
+      where: { id },
+      data: { status: ScenarioStatus.DELETED },
+      select: { id: true },
+    });
+  }
 
   /** A FREE_TEXT question cannot have options */
   private assertQuestionsAreConsistent(questions: QuestionDto[]): void {
