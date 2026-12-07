@@ -1,0 +1,37 @@
+@use 'variables' as *;
+
+h1 {
+  color: var(--color-light);
+  font-size: 3rem;
+  margin-bottom: 24px;
+
+  @media (min-width: $breakpoint-desktop) {
+    font-size: 4rem;
+  }
+}
+
+form {
+  .field {
+    border: none;
+    margin-bottom: 16px;
+
+    input,
+    textarea {
+      font-size: 0.875rem;
+      margin-bottom: 8px;
+    }
+
+    .visibility-option {
+      background: none;
+      color: var(--color-light);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 8px;
+    }
+
+    .visibility-option input[type='radio'] {
+      accent-color: var(--color-primary);
+    }
+  }
+}
