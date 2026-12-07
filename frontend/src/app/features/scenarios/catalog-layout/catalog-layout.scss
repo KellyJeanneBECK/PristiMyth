@@ -1,0 +1,12 @@
+.scenarios-nav {
+  background-color: var(--color-light);
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  overflow-x: auto;
+
+  a {
+    color: var(--color-highlight);
+    font-size: 1.25rem;
+  }
+}

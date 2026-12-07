@@ -14,6 +14,7 @@
   <!-- Links -->
   <ul id="nav-links" [class.open]="isMenuOpen()" class="links">
     <li><a routerLink="/" (click)="closeMenu()">00/ Accueil</a></li>
+    <li><a routerLink="/scenarios" (click)="closeMenu()">01/ Catalogue</a></li>
     @if (isAuthenticated()) {
       <li><button type="button" (click)="logout()">Se déconnecter</button></li>
     } @else {
