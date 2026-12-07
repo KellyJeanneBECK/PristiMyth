@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   GENERIC_ERROR_MESSAGE,
+  NOT_FOUND_MESSAGE,
   SESSION_EXPIRED_MESSAGE,
   toServerErrorMessages,
 } from './server-errors';
@@ -37,6 +38,10 @@ describe('toServerErrorMessages', () => {
 
   it('should return the session message for a 401', () => {
     expect(toServerErrorMessages(httpError(401))).toEqual([SESSION_EXPIRED_MESSAGE]);
+  });
+
+  it('should return the not found message for a 404', () => {
+    expect(toServerErrorMessages(httpError(404))).toEqual([NOT_FOUND_MESSAGE]);
   });
 
   it.each([500, 503, 0])('should return the generic message for a %i', (status) => {

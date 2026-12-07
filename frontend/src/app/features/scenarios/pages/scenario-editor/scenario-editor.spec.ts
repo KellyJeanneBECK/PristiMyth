@@ -1,21 +1,39 @@
-import { HttpErrorResponse } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
 import type { MockInstance } from 'vitest';
-import { GENERIC_ERROR_MESSAGE } from '../../../../shared/server-errors/server-errors';
+import { environment } from '../../../../../environments/environment';
+import {
+  GENERIC_ERROR_MESSAGE,
+  NOT_FOUND_MESSAGE,
+} from '../../../../shared/server-errors/server-errors';
 import { ScenarioApi } from '../../scenario-api';
+import type { ScenarioEditor as ScenarioEditorData } from '../../scenario.types';
 import { ScenarioEditor } from './scenario-editor';
 
 describe('ScenarioEditor', () => {
-  let component: ScenarioEditor;
   let fixture: ComponentFixture<ScenarioEditor>;
   let element!: HTMLElement;
+  let httpTesting: HttpTestingController;
 
-  const apiMock = {
-    create: vi.fn(),
-  };
+  let createSpy: MockInstance<ScenarioApi['create']>;
+  let updateSpy: MockInstance<ScenarioApi['update']>;
   let navigateSpy: MockInstance<Router['navigate']>;
+
+  const scenarioId = 'scenario-1';
+  const editorUrl = `${environment.apiUrl}/scenarios/me/${scenarioId}`;
+
+  const editorData: ScenarioEditorData = {
+    title: 'La crypte oubliée',
+    synopsis: 'Un aventurier explore une crypte maudite.',
+    mainPrompt: '{{nom_personnage}} entre dans la crypte.',
+    visibility: 'PUBLIC',
+    questions: [],
+    contexts: [],
+    tags: ['fantasy'],
+  };
 
   const query = <T extends Element>(selector: string) => element.querySelector<T>(selector);
 
@@ -27,6 +45,11 @@ describe('ScenarioEditor', () => {
     return found;
   };
 
+  const textOf = (selector: string) => query(selector)?.textContent ?? '';
+
+  const valueOf = (selector: string) =>
+    getElement<HTMLInputElement | HTMLTextAreaElement>(selector).value;
+
   const typeInto = (selector: string, value: string) => {
     const field = getElement<HTMLInputElement | HTMLTextAreaElement>(selector);
     field.value = value;
@@ -35,6 +58,33 @@ describe('ScenarioEditor', () => {
 
   const settle = async () => {
     await new Promise((resolve) => setTimeout(resolve));
+    await fixture.whenStable();
+  };
+
+  const createComponent = (id?: string) => {
+    fixture = TestBed.createComponent(ScenarioEditor);
+    if (id !== undefined) {
+      fixture.componentRef.setInput('id', id);
+    }
+    element = fixture.nativeElement as HTMLElement;
+    TestBed.tick();
+  };
+
+  const createInCreationMode = async () => {
+    createComponent();
+    await fixture.whenStable();
+  };
+
+  const createInEditionMode = async (
+    response: ScenarioEditorData | { body: object | null; status: number; statusText: string },
+  ) => {
+    createComponent(scenarioId);
+    const req = httpTesting.expectOne(editorUrl);
+    if ('status' in response) {
+      req.flush(response.body, { status: response.status, statusText: response.statusText });
+    } else {
+      req.flush(response);
+    }
     await fixture.whenStable();
   };
 
@@ -55,45 +105,40 @@ describe('ScenarioEditor', () => {
     await settle();
   };
 
-  const formErrorsText = () => query('.form-errors')?.textContent ?? '';
-
   beforeEach(async () => {
-    vi.resetAllMocks();
-
     await TestBed.configureTestingModule({
       imports: [ScenarioEditor],
-      providers: [provideRouter([]), { provide: ScenarioApi, useValue: apiMock }],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     }).compileComponents();
 
+    httpTesting = TestBed.inject(HttpTestingController);
+
+    const api = TestBed.inject(ScenarioApi);
+    createSpy = vi.spyOn(api, 'create');
+    updateSpy = vi.spyOn(api, 'update');
     navigateSpy = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-
-    fixture = TestBed.createComponent(ScenarioEditor);
-    component = fixture.componentInstance;
-    element = fixture.nativeElement as HTMLElement;
-    await fixture.whenStable();
   });
 
-  it('should create', () => {
-    expect(component).toBeTruthy();
+  afterEach(() => {
+    httpTesting.verify();
   });
 
-  describe('display', () => {
-    it('should show the creation title and button without id', () => {
-      expect(query('h1')?.textContent).toContain('Nouveau scénario');
-      expect(query('button[type="submit"]')?.textContent).toContain('Créer le scénario');
+  describe('creation mode display', () => {
+    beforeEach(async () => {
+      await createInCreationMode();
     });
 
-    it('should show the edition title and button with an id', async () => {
-      fixture.componentRef.setInput('id', 'scenario-1');
-      await fixture.whenStable();
-
-      expect(query('h1')?.textContent).toContain('Modifier le scénario');
-      expect(query('button[type="submit"]')?.textContent).toContain(
-        'Enregistrer les modifications',
-      );
+    it('should not load anything from the API', () => {
+      httpTesting.expectNone(() => true);
     });
 
-    it('should select the private visibility by default', () => {
+    it('should show the creation title and button', () => {
+      expect(textOf('h1')).toContain('Nouveau scénario');
+      expect(textOf('button[type="submit"]')).toContain('Créer le scénario');
+    });
+
+    it('should show an empty form with the private visibility selected', () => {
+      expect(valueOf('#title')).toBe('');
       expect(query<HTMLInputElement>('input[value="PRIVATE"]')?.checked).toBe(true);
       expect(query<HTMLInputElement>('input[value="PUBLIC"]')?.checked).toBe(false);
     });
@@ -104,22 +149,26 @@ describe('ScenarioEditor', () => {
   });
 
   describe('submit in creation mode', () => {
+    beforeEach(async () => {
+      await createInCreationMode();
+    });
+
     it('should not call the API and show the field errors when the form is invalid', async () => {
       await submitForm();
 
-      expect(apiMock.create).not.toHaveBeenCalled();
-      expect(query('#title-errors')?.textContent).toContain('Le titre est obligatoire.');
+      expect(createSpy).not.toHaveBeenCalled();
+      expect(textOf('#title-errors')).toContain('Le titre est obligatoire.');
       expect(query('#synopsis-errors')).not.toBeNull();
       expect(query('#main-prompt-errors')).not.toBeNull();
     });
 
     it('should send the form data to the API', async () => {
-      apiMock.create.mockReturnValue(of({ id: 'scenario-1' }));
+      createSpy.mockReturnValue(of({ id: scenarioId }));
       await fillValidForm();
 
       await submitForm();
 
-      expect(apiMock.create).toHaveBeenCalledWith({
+      expect(createSpy).toHaveBeenCalledWith({
         title: 'La crypte oubliée',
         synopsis: 'Un aventurier explore une crypte maudite.',
         mainPrompt: '{{nom_personnage}} entre dans la crypte.',
@@ -128,19 +177,20 @@ describe('ScenarioEditor', () => {
         contexts: [],
         tags: [],
       });
+      expect(updateSpy).not.toHaveBeenCalled();
     });
 
     it('should navigate to the edition page of the new scenario', async () => {
-      apiMock.create.mockReturnValue(of({ id: 'scenario-1' }));
+      createSpy.mockReturnValue(of({ id: scenarioId }));
       await fillValidForm();
 
       await submitForm();
 
-      expect(navigateSpy).toHaveBeenCalledWith(['/scenarios', 'scenario-1', 'edit']);
+      expect(navigateSpy).toHaveBeenCalledWith(['/scenarios', scenarioId, 'edit']);
     });
 
     it('should show every message of a 400 response and stay on the page', async () => {
-      apiMock.create.mockReturnValue(
+      createSpy.mockReturnValue(
         throwError(
           () =>
             new HttpErrorResponse({
@@ -153,23 +203,23 @@ describe('ScenarioEditor', () => {
 
       await submitForm();
 
-      expect(formErrorsText()).toContain('title is too long');
-      expect(formErrorsText()).toContain('synopsis is too long');
+      expect(textOf('[role="alert"]')).toContain('title is too long');
+      expect(textOf('[role="alert"]')).toContain('synopsis is too long');
       expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     it('should show the generic message for a server error', async () => {
-      apiMock.create.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
+      createSpy.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 500 })));
       await fillValidForm();
 
       await submitForm();
 
-      expect(formErrorsText()).toContain(GENERIC_ERROR_MESSAGE);
+      expect(textOf('[role="alert"]')).toContain(GENERIC_ERROR_MESSAGE);
       expect(navigateSpy).not.toHaveBeenCalled();
     });
 
     it('should disable the button while the request is pending', async () => {
-      apiMock.create.mockReturnValue(new Subject());
+      createSpy.mockReturnValue(new Subject<{ id: string }>());
       await fillValidForm();
 
       dispatchSubmit();
@@ -177,6 +227,108 @@ describe('ScenarioEditor', () => {
       fixture.detectChanges();
 
       expect(query<HTMLButtonElement>('button[type="submit"]')?.disabled).toBe(true);
+    });
+  });
+
+  describe('edition mode loading', () => {
+    it('should show the loading message instead of the form while loading', async () => {
+      createComponent(scenarioId);
+      const req = httpTesting.expectOne(editorUrl);
+
+      expect(textOf('[role="status"]')).toContain('Chargement du scénario');
+      expect(query('form')).toBeNull();
+
+      req.flush(editorData);
+      await fixture.whenStable();
+    });
+
+    it('should prefill the form with the scenario', async () => {
+      await createInEditionMode(editorData);
+
+      expect(textOf('h1')).toContain('Modifier le scénario');
+      expect(textOf('button[type="submit"]')).toContain('Enregistrer les modifications');
+      expect(valueOf('#title')).toBe(editorData.title);
+      expect(valueOf('#synopsis')).toBe(editorData.synopsis);
+      expect(valueOf('#main-prompt')).toBe(editorData.mainPrompt);
+      expect(query<HTMLInputElement>('input[value="PUBLIC"]')?.checked).toBe(true);
+    });
+
+    it.each([
+      [404, 'Not Found'],
+      [400, 'Bad Request'],
+    ])('should show "Scénario introuvable" for a %i', async (status, statusText) => {
+      await createInEditionMode({ body: { message: 'refused' }, status, statusText });
+
+      expect(textOf('[role="alert"]')).toContain('Scénario introuvable');
+      expect(query('form')).toBeNull();
+    });
+
+    it('should offer to retry after a server error, and reload on click', async () => {
+      await createInEditionMode({
+        body: null,
+        status: 500,
+        statusText: 'Internal Server Error',
+      });
+
+      expect(textOf('[role="alert"]')).toContain('Impossible de charger le scénario');
+      expect(query('form')).toBeNull();
+
+      getElement<HTMLButtonElement>('.load-error button').click();
+      TestBed.tick();
+      httpTesting.expectOne(editorUrl).flush(editorData);
+      await fixture.whenStable();
+
+      expect(valueOf('#title')).toBe(editorData.title);
+    });
+  });
+
+  describe('submit in edition mode', () => {
+    beforeEach(async () => {
+      await createInEditionMode(editorData);
+    });
+
+    it('should send the modified data with update, without creating nor navigating', async () => {
+      updateSpy.mockReturnValue(of(undefined));
+      typeInto('#title', 'Le retour de la crypte');
+      await fixture.whenStable();
+
+      await submitForm();
+
+      expect(updateSpy).toHaveBeenCalledWith(scenarioId, {
+        ...editorData,
+        title: 'Le retour de la crypte',
+      });
+      expect(createSpy).not.toHaveBeenCalled();
+      expect(navigateSpy).not.toHaveBeenCalled();
+    });
+
+    it('should show the confirmation after a successful save', async () => {
+      updateSpy.mockReturnValue(of(undefined));
+
+      await submitForm();
+
+      expect(textOf('[role="status"]')).toContain('Modifications enregistrées');
+    });
+
+    it('should show the server errors of a 400', async () => {
+      updateSpy.mockReturnValue(
+        throwError(
+          () => new HttpErrorResponse({ status: 400, error: { message: 'title is too long' } }),
+        ),
+      );
+
+      await submitForm();
+
+      expect(textOf('[role="alert"]')).toContain('title is too long');
+      expect(query('[role="status"]')).toBeNull();
+    });
+
+    it('should show the not found message when the scenario was deleted meanwhile', async () => {
+      updateSpy.mockReturnValue(throwError(() => new HttpErrorResponse({ status: 404 })));
+
+      await submitForm();
+
+      expect(textOf('[role="alert"]')).toContain(NOT_FOUND_MESSAGE);
     });
   });
 });

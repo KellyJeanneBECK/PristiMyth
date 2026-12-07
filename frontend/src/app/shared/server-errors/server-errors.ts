@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 
 export const GENERIC_ERROR_MESSAGE = 'Une erreur est survenue, veuillez réessayer.';
 export const SESSION_EXPIRED_MESSAGE = 'Votre session a expiré, veuillez vous reconnecter.';
+export const NOT_FOUND_MESSAGE = "Cet élément n'existe plus ou n'est plus accessible.";
 
 export function toServerErrorMessages(error: unknown): string[] {
   if (!(error instanceof HttpErrorResponse)) {
@@ -10,6 +11,10 @@ export function toServerErrorMessages(error: unknown): string[] {
 
   if (error.status === 401) {
     return [SESSION_EXPIRED_MESSAGE];
+  }
+
+  if (error.status === 404) {
+    return [NOT_FOUND_MESSAGE];
   }
 
   if (error.status === 400) {

@@ -1,96 +1,115 @@
 <h1>{{ isEditMode() ? 'Modifier le scénario' : 'Nouveau scénario' }}</h1>
 
-<form novalidate (submit)="onSubmit($event)">
-  <!-- Title -->
-  <div class="field highlight-text">
-    <label for="title">Titre de votre scénario :</label>
-    <input
-      id="title"
-      type="text"
-      [formField]="scenarioForm.title"
-      [attr.aria-invalid]="scenarioForm.title().touched() && scenarioForm.title().invalid()"
-      aria-describedby="title-errors"
-    />
-    @if (scenarioForm.title().touched() && scenarioForm.title().invalid()) {
-      <ul id="title-errors">
-        @for (error of scenarioForm.title().errors(); track $index) {
-          <li class="error-message">{{ error.message }}</li>
-        }
-      </ul>
+@if (isEditMode() && editorResource.isLoading()) {
+  <p class="highlight-text" role="status"><span>Chargement du scénario…</span></p>
+} @else if (isEditMode() && editorResource.error()) {
+  <div role="alert" class="highlight-text load-error">
+    @if (isNotFound()) {
+      <p>Scénario introuvable. Il a peut-être été supprimé, ou vous n'en êtes pas l'auteur.</p>
+    } @else {
+      <p>Impossible de charger le scénario. Veuillez réessayer.</p>
+      <button type="button" class="main-btn" (click)="editorResource.reload()">
+        &gt; Réessayer
+      </button>
     }
   </div>
-
-  <!-- Synopsis -->
-  <div class="field highlight-text">
-    <label for="synopsis">Synopsis :</label>
-    <p id="synopsis-counter">
-      (longueur: {{ scenarioForm.synopsis().value().length }} / {{ limits.SYNOPSIS_MAX_LENGTH }})
-    </p>
-    <textarea
-      id="synopsis"
-      rows="4"
-      [formField]="scenarioForm.synopsis"
-      [attr.aria-invalid]="scenarioForm.synopsis().touched() && scenarioForm.synopsis().invalid()"
-      aria-describedby="synopsis-counter synopsis-errors"
-    ></textarea>
-    @if (scenarioForm.synopsis().touched() && scenarioForm.synopsis().invalid()) {
-      <ul id="synopsis-errors">
-        @for (error of scenarioForm.synopsis().errors(); track $index) {
-          <li class="error-message">{{ error.message }}</li>
-        }
-      </ul>
-    }
-  </div>
-
-  <!-- Prompm for AI -->
-  <div class="field highlight-text">
-    <label for="main-prompt">Prompt principal :</label>
-    <p id="main-prompt-counter">
-      (longueur: {{ scenarioForm.mainPrompt().value().length }} /
-      {{ limits.MAIN_PROMPT_MAX_LENGTH }})
-    </p>
-    <textarea
-      id="main-prompt"
-      rows="12"
-      [formField]="scenarioForm.mainPrompt"
-      [attr.aria-invalid]="
-        scenarioForm.mainPrompt().touched() && scenarioForm.mainPrompt().invalid()
-      "
-      aria-describedby="main-prompt-counter main-prompt-errors"
-    ></textarea>
-    @if (scenarioForm.mainPrompt().touched() && scenarioForm.mainPrompt().invalid()) {
-      <ul id="main-prompt-errors">
-        @for (error of scenarioForm.mainPrompt().errors(); track $index) {
-          <li class="error-message">{{ error.message }}</li>
-        }
-      </ul>
-    }
-  </div>
-
-  <!-- Visibility -->
-  <fieldset class="field highlight-text">
-    <legend>Visibilité de votre scénario :</legend>
-    <label class="visibility-option">
-      <input type="radio" value="PRIVATE" [formField]="scenarioForm.visibility" />
-      Privé
-    </label>
-    <label class="visibility-option">
-      <input type="radio" value="PUBLIC" [formField]="scenarioForm.visibility" />
-      Public
-    </label>
-  </fieldset>
-
-  @if (scenarioForm().errors().length > 0) {
-    <div class="form-errors" role="alert">
-      <ul>
-        @for (error of scenarioForm().errors(); track $index) {
-          <li class="error-message">{{ error.message }}</li>
-        }
-      </ul>
+} @else {
+  <form novalidate (submit)="onSubmit($event)">
+    <!-- Title -->
+    <div class="field highlight-text">
+      <label for="title">Titre de votre scénario :</label>
+      <input
+        id="title"
+        type="text"
+        [formField]="scenarioForm.title"
+        [attr.aria-invalid]="scenarioForm.title().touched() && scenarioForm.title().invalid()"
+        aria-describedby="title-errors"
+      />
+      @if (scenarioForm.title().touched() && scenarioForm.title().invalid()) {
+        <ul id="title-errors">
+          @for (error of scenarioForm.title().errors(); track $index) {
+            <li class="error-message">{{ error.message }}</li>
+          }
+        </ul>
+      }
     </div>
-  }
 
-  <button type="submit" class="main-btn" [disabled]="scenarioForm().submitting()">
-    {{ isEditMode() ? '&gt; Enregistrer les modifications' : '&gt; Créer le scénario' }}
-  </button>
-</form>
+    <!-- Synopsis -->
+    <div class="field highlight-text">
+      <label for="synopsis">Synopsis :</label>
+      <p id="synopsis-counter">
+        (longueur: {{ scenarioForm.synopsis().value().length }} / {{ limits.SYNOPSIS_MAX_LENGTH }})
+      </p>
+      <textarea
+        id="synopsis"
+        rows="4"
+        [formField]="scenarioForm.synopsis"
+        [attr.aria-invalid]="scenarioForm.synopsis().touched() && scenarioForm.synopsis().invalid()"
+        aria-describedby="synopsis-counter synopsis-errors"
+      ></textarea>
+      @if (scenarioForm.synopsis().touched() && scenarioForm.synopsis().invalid()) {
+        <ul id="synopsis-errors">
+          @for (error of scenarioForm.synopsis().errors(); track $index) {
+            <li class="error-message">{{ error.message }}</li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- Prompt for AI -->
+    <div class="field highlight-text">
+      <label for="main-prompt">Prompt principal :</label>
+      <p id="main-prompt-counter">
+        (longueur: {{ scenarioForm.mainPrompt().value().length }} /
+        {{ limits.MAIN_PROMPT_MAX_LENGTH }})
+      </p>
+      <textarea
+        id="main-prompt"
+        rows="12"
+        [formField]="scenarioForm.mainPrompt"
+        [attr.aria-invalid]="
+          scenarioForm.mainPrompt().touched() && scenarioForm.mainPrompt().invalid()
+        "
+        aria-describedby="main-prompt-counter main-prompt-errors"
+      ></textarea>
+      @if (scenarioForm.mainPrompt().touched() && scenarioForm.mainPrompt().invalid()) {
+        <ul id="main-prompt-errors">
+          @for (error of scenarioForm.mainPrompt().errors(); track $index) {
+            <li class="error-message">{{ error.message }}</li>
+          }
+        </ul>
+      }
+    </div>
+
+    <!-- Visibility -->
+    <fieldset class="field highlight-text">
+      <legend>Visibilité de votre scénario :</legend>
+      <label class="visibility-option">
+        <input type="radio" value="PRIVATE" [formField]="scenarioForm.visibility" />
+        Privé
+      </label>
+      <label class="visibility-option">
+        <input type="radio" value="PUBLIC" [formField]="scenarioForm.visibility" />
+        Public
+      </label>
+    </fieldset>
+
+    @if (scenarioForm().errors().length > 0) {
+      <div class="form-errors" role="alert">
+        <ul>
+          @for (error of scenarioForm().errors(); track $index) {
+            <li class="error-message">{{ error.message }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (saved()) {
+      <p role="status" class="highlight-text"><span>Modifications enregistrées.</span></p>
+    }
+
+    <button type="submit" class="main-btn" [disabled]="scenarioForm().submitting()">
+      {{ isEditMode() ? '&gt; Enregistrer les modifications' : '&gt; Créer le scénario' }}
+    </button>
+  </form>
+}
