@@ -1,11 +1,26 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import {
+  afterEveryRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { form, FormField, submit } from '@angular/forms/signals';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { toServerErrorMessages } from '../../../../shared/server-errors/server-errors';
 import { ScenarioApi } from '../../scenario-api';
-import { createEmptyScenario, scenarioEditorSchema } from '../../scenario-editor.form';
+import {
+  createEmptyScenario,
+  scenarioEditorSchema,
+  validateNewTag,
+} from '../../scenario-editor.form';
 import { SCENARIO_LIMITS } from '../../scenario.constants';
 import type { ScenarioEditor as ScenarioEditorData } from '../../scenario.types';
 
@@ -26,6 +41,7 @@ const toFormErrors = (error: unknown): ServerFormError[] =>
 export class ScenarioEditor {
   private readonly api = inject(ScenarioApi);
   private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
 
   readonly id = input<string>();
 
@@ -49,6 +65,69 @@ export class ScenarioEditor {
   protected readonly scenarioForm = form(this.model, scenarioEditorSchema);
 
   protected readonly saved = signal(false);
+
+  // --- Contexts ---
+
+  private readonly contextInputs = viewChildren<ElementRef<HTMLTextAreaElement>>('contextInput');
+
+  protected readonly canAddContext = computed(
+    () => this.model().contexts.length < SCENARIO_LIMITS.CONTEXTS_MAX_COUNT,
+  );
+
+  protected addContext(): void {
+    if (!this.canAddContext()) {
+      return;
+    }
+    this.model.update((scenario) => ({ ...scenario, contexts: [...scenario.contexts, ''] }));
+
+    afterEveryRender(() => this.contextInputs().at(-1)?.nativeElement.focus(), {
+      injector: this.injector,
+    });
+  }
+
+  protected removeContext(index: number): void {
+    this.model.update((scenario) => ({
+      ...scenario,
+      contexts: scenario.contexts.filter((_, i) => i !== index),
+    }));
+  }
+
+  // --- Tags ---
+  protected readonly newTag = signal('');
+  protected readonly tagError = signal<string | null>(null);
+
+  protected readonly canAddTag = computed(
+    () => this.model().tags.length < SCENARIO_LIMITS.TAGS_MAX_COUNT,
+  );
+
+  protected onTagInput(event: Event): void {
+    this.newTag.set((event.target as HTMLInputElement).value);
+    this.tagError.set(null);
+  }
+
+  protected addTag(event?: Event): void {
+    event?.preventDefault();
+
+    const result = validateNewTag(this.model().tags, this.newTag());
+    if (!result.ok) {
+      this.tagError.set(result.error);
+      return;
+    }
+
+    this.model.update((scenario) => ({ ...scenario, tags: [...scenario.tags, result.tag] }));
+    this.newTag.set('');
+    this.tagError.set(null);
+  }
+
+  protected removeTag(index: number): void {
+    this.model.update((scenario) => ({
+      ...scenario,
+      tags: scenario.tags.filter((_, i) => i !== index),
+    }));
+    this.tagError.set(null);
+  }
+
+  // --- Submit ---
 
   protected async onSubmit(event: Event): Promise<void> {
     event.preventDefault();

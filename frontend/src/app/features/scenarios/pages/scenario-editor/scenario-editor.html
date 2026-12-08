@@ -81,6 +81,100 @@
       }
     </div>
 
+    <!-- Contexts for AI -->
+    <fieldset class="field highlight-text" aria-describedby="contexts-help">
+      <legend>Contextes ({{ model().contexts.length }} / {{ limits.CONTEXTS_MAX_COUNT }}) :</legend>
+
+      @for (context of scenarioForm.contexts; track $index; let i = $index) {
+        <div class="context-card">
+          <textarea
+            #contextInput
+            rows="3"
+            [id]="'context-' + i"
+            [formField]="context"
+            [attr.aria-label]="'Contexte ' + (i + 1)"
+            [attr.aria-invalid]="context().touched() && context().invalid()"
+            [attr.aria-describedby]="'context-' + i + '-counter context-' + i + '-errors'"
+          ></textarea>
+          <p [id]="'context-' + i + '-counter'" class="context-counter">
+            {{ context().value().length }} / {{ limits.CONTEXT_MAX_LENGTH }}
+          </p>
+          @if (context().touched() && context().invalid()) {
+            <ul [id]="'context-' + i + '-errors'">
+              @for (error of context().errors(); track $index) {
+                <li class="error-message">{{ error.message }}</li>
+              }
+            </ul>
+          }
+          <button
+            type="button"
+            class="form-btn context-btn"
+            (click)="removeContext(i)"
+            [attr.aria-label]="'Supprimer le contexte ' + (i + 1)"
+          >
+            - Supprimer
+          </button>
+        </div>
+      } @empty {
+        <p class="empty-list">Aucun contexte pour l'instant.</p>
+      }
+
+      <button
+        type="button"
+        class="form-btn context-btn"
+        (click)="addContext()"
+        [disabled]="!canAddContext()"
+      >
+        + Ajouter un contexte
+      </button>
+    </fieldset>
+
+    <!-- Tags -->
+    <div class="field highlight-text">
+      <label for="new-tag">Tags ({{ model().tags.length }} / {{ limits.TAGS_MAX_COUNT }}) :</label>
+      <div class="tag-input">
+        <input
+          id="new-tag"
+          type="text"
+          [value]="newTag()"
+          (input)="onTagInput($event)"
+          (keydown.enter)="addTag($event)"
+          [disabled]="!canAddTag()"
+          aria-describedby="tag-help tag-error"
+        />
+        <button type="button" class="form-btn" (click)="addTag()" [disabled]="!canAddTag()">
+          &gt; Ajouter
+        </button>
+      </div>
+      <p id="tag-help">
+        @if (canAddTag()) {
+          Appuyez sur Entrée ou sur « Ajouter » pour valider un tag.
+        } @else {
+          Nombre maximal de tags atteint.
+        }
+      </p>
+      <!-- aria-live : le message est annoncé sans interrompre la saisie. -->
+      <p id="tag-error" class="error-message" aria-live="polite">{{ tagError() }}</p>
+
+      @if (model().tags.length > 0) {
+        <ul class="tag-list">
+          @for (tag of model().tags; track tag; let i = $index) {
+            <li class="tag">
+              {{ tag }}
+              <button
+                type="button"
+                class="form-btn tag-btn"
+                (click)="removeTag(i)"
+                [attr.aria-label]="'Retirer le tag ' + tag"
+              >
+                ×
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+
     <!-- Visibility -->
     <fieldset class="field highlight-text">
       <legend>Visibilité de votre scénario :</legend>
