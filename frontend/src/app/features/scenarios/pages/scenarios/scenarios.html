@@ -1,1 +1,22 @@
-<p>scenarios works!</p>
+@if (catalog.isLoading()) {
+  <div role="status" class="highligth-text">
+    <p>Chargement des scénarios…</p>
+  </div>
+} @else if (catalog.error()) {
+  <div role="alert" class="highligth-text">
+    <p>Impossible de charger les scénarios. Veuillez réessayer.</p>
+    <button type="button" class="main-btn" (click)="catalog.reload()">&gt; Réessayer</button>
+  </div>
+} @else if (catalog.value().length === 0) {
+  <div role="status" class="highligth-text">
+    <p>Aucun scénario publié pour l'instant.</p>
+  </div>
+} @else {
+  <ul class="scenario-list">
+    @for (scenario of catalog.value(); track scenario.id) {
+      <li>
+        <app-scenario-card [scenario]="scenario"> </app-scenario-card>
+      </li>
+    }
+  </ul>
+}

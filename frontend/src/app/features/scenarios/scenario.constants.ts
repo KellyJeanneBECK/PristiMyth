@@ -1,3 +1,5 @@
+import type { Visibility } from './scenario.types';
+
 export const SCENARIO_LIMITS = {
   TITLE_MAX_LENGTH: 100,
   SYNOPSIS_MAX_LENGTH: 1000,
@@ -21,3 +23,10 @@ export const SCENARIO_LIMITS = {
 export const NOT_BLANK_PATTERN = /\S/;
 
 export const VARIABLE_NAME_PATTERN = /^[a-z][a-z0-9_]*$/;
+
+export const VISIBILITY_LABELS: Record<Visibility, string> = {
+  PRIVATE: 'Privé',
+  PUBLIC: 'Public',
+};
+
+export const DELETED_AUTHOR_LABEL = 'Utilisateur supprimé';

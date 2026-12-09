@@ -1,0 +1,24 @@
+<article class="scenario-card" [attr.aria-labelledby]="'scenario-' + scenario().id + '-title'">
+  <h2 class="scenario-title" [id]="'scenario-' + scenario().id + '-title'">
+    <a [routerLink]="['/scenarios', scenario().id]">{{ scenario().title }}</a>
+  </h2>
+
+  <p class="scenario-author">par {{ scenario().authorPseudo ?? deletedAuthorLabel }}</p>
+
+  @if (visibility(); as currentVisibility) {
+    <p class="visibility-badge" [class.is-public]="currentVisibility === 'PUBLIC'">
+      {{ visibilityLabels[currentVisibility] }}
+    </p>
+  }
+  @if (scenario().tags.length > 0) {
+    <ul class="tag-list" aria-label="Tags">
+      @for (tag of scenario().tags; track tag) {
+        <li class="tag">{{ tag }}</li>
+      }
+    </ul>
+  }
+
+  <div class="scenario-card-actions">
+    <ng-content />
+  </div>
+</article>
