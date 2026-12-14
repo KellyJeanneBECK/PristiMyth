@@ -1,1 +1,48 @@
-<p>my-scenarios works!</p>
+<a class="main-btn" routerLink="/scenarios/new">&gt; Créer un scénario</a>
+
+@if (scenarios.isLoading()) {
+  <p role="status">Chargement de vos scénarios…</p>
+} @else if (scenarios.error()) {
+  <div role="alert" class="load-error">
+    <p>Impossible de charger vos scénarios. Veuillez réessayer.</p>
+    <button type="button" class="main-btn" (click)="scenarios.reload()">&gt; Réessayer</button>
+  </div>
+} @else {
+  @if (deleteError(); as message) {
+    <p role="alert" class="error-message">{{ message }}</p>
+  }
+  @if (scenarios.value().length === 0) {
+    <p class="empty-list">Vous n'avez pas encore créé de scénario.</p>
+  } @else {
+    <ul class="scenario-list">
+      @for (scenario of scenarios.value(); track scenario.id) {
+        <li>
+          <app-scenario-card [scenario]="scenario" [visibility]="scenario.visibility">
+            <p class="scenario-updated">
+              Modifié le
+              <time [attr.datetime]="scenario.updatedAt">
+                {{ scenario.updatedAt | date: 'dd/MM/yyyy' }}
+              </time>
+            </p>
+            <a
+              class="main-btn"
+              [routerLink]="['/scenarios', scenario.id, 'edit']"
+              [attr.aria-label]="'Modifier ' + scenario.title"
+            >
+              Modifier
+            </a>
+            <button
+              type="button"
+              class="delete-btn"
+              (click)="deleteScenario(scenario)"
+              [disabled]="deletingId() === scenario.id"
+              [attr.aria-label]="'Supprimer ' + scenario.title"
+            >
+              {{ deletingId() === scenario.id ? 'Suppression…' : 'Supprimer' }}
+            </button>
+          </app-scenario-card>
+        </li>
+      }
+    </ul>
+  }
+}
