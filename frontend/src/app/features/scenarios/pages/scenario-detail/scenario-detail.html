@@ -1,1 +1,55 @@
-<p>scenario-detail works!</p>
+<a class="back-link" routerLink="/scenarios">&lt; Retour aux scénarios</a>
+
+@if (detail.isLoading()) {
+  <p role="status">Chargement du scénario…</p>
+} @else if (detail.error()) {
+  <div role="alert" class="load-error">
+    @if (isNotFound()) {
+      <p>Scénario introuvable. Il a peut-être été supprimé ou n'est pas public.</p>
+    } @else {
+      <p>Impossible de charger le scénario. Veuillez réessayer.</p>
+      <button type="button" class="main-btn" (click)="detail.reload()">&gt; Réessayer</button>
+    }
+  </div>
+} @else if (detail.value(); as scenario) {
+  <article class="scenario-details highlight-text">
+    <h2 class="scenario-title">{{ scenario.title }}</h2>
+    <p class="scenario-author">par {{ scenario.authorPseudo ?? deletedAuthorLabel }}</p>
+    <br />
+
+    @if (scenario.isAuthor) {
+      <p class="visibility-badge" [class.is-public]="scenario.visibility === 'PUBLIC'">
+        Visibilité : {{ visibilityLabels[scenario.visibility] }}
+      </p>
+      <br />
+    }
+    @if (scenario.tags.length > 0) {
+      <ul class="tag-list" aria-label="Tags">
+        @for (tag of scenario.tags; track tag) {
+          <li class="tag">{{ tag }}</li>
+        }
+      </ul>
+      <br />
+    }
+
+    <p class="scenario-synopsis">{{ scenario.synopsis }}</p>
+
+    <div class="scenario-actions">
+      @if (scenario.isAuthor) {
+        <a class="main-btn" [routerLink]="['/scenarios', scenario.id, 'edit']">&gt; Modifier</a>
+        <button
+          type="button"
+          class="delete-btn"
+          (click)="deleteScenario(scenario)"
+          [disabled]="deleting()"
+        >
+          {{ deleting() ? 'Suppression…' : 'Supprimer' }}
+        </button>
+      }
+    </div>
+
+    @if (deleteError(); as message) {
+      <p role="alert" class="error-message">{{ message }}</p>
+    }
+  </article>
+}

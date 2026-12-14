@@ -38,3 +38,7 @@ export function toServerErrorMessages(error: unknown): string[] {
 
   return [GENERIC_ERROR_MESSAGE];
 }
+
+export function isNotFoundError(error: unknown): boolean {
+  return error instanceof HttpErrorResponse && (error.status === 404 || error.status === 400);
+}

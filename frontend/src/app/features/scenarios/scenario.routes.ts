@@ -23,6 +23,6 @@ export const SCENARIOS_ROUTES: Routes = [
     path: ':id',
     title: 'Détails du scénario',
     loadComponent: () =>
-      import('./pages/scenario-detail/scenario-detail').then((m) => m.ScenarioDetail),
+      import('./pages/scenario-detail/scenario-detail').then((m) => m.ScenariosDetail),
   },
 ];
