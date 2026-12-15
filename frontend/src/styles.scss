@@ -77,7 +77,9 @@ h1 {
 
 .highlight-text {
   p,
-  label {
+  span,
+  label,
+  legend {
     display: inline;
     background-color: var(--color-light);
     color: var(--color-dark);
@@ -97,7 +99,8 @@ h1 {
   }
 }
 
-input {
+input,
+textarea {
   display: block;
   color: var(--color-primary);
   background-color: var(--color-input-bg);

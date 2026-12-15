@@ -1,6 +1,7 @@
 <section class="highlight-text">
   @if (isAuthenticated()) {
     <p class="main-text">Vous êtes connecté. Que faites-vous ensuite ?</p>
+    <a routerLink="/scenarios/new" class="home-btn">&gt; Je publie un nouveau scénario.</a>
   } @else {
     <p class="main-text">
       Vous venez d’arriver dans la contrée de PristiMyth, un lieu où la puissance de l’IA vous
@@ -10,4 +11,7 @@
       >&gt; Je me connecte pour créer mes scénarios et avoir accès à mes parties sauvegardées.</a
     >
   }
+  <a routerLink="/scenarios" class="home-btn"
+    >&gt; Je choisi ma nouvelle aventure grâce catalogue.</a
+  >
 </section>

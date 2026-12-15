@@ -4,52 +4,158 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
-  moduleFormat = "cjs"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
   importFileExtension = ""
 }
 
 datasource db {
   provider = "postgresql"
-  schemas = ["accounts"]
+  schemas  = ["accounts", "creating"]
 }
 
 model User {
-  id            String    @id @db.Uuid @default(uuid(7))
-  pseudo        String    @unique
-  email         String?   @unique
-  passwordHash  String    @map("password_hash")
-  role          Role      @default(USER)
-  createdAt     DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
-  RefreshTokens RefreshToken[]
+  id            String         @id @default(uuid(7)) @db.Uuid
+  pseudo        String         @unique
+  email         String?        @unique
+  passwordHash  String         @map("password_hash")
+  role          Role           @default(USER)
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
+  refreshTokens RefreshToken[]
+  scenarios     Scenario[]
 
-  @@schema("accounts")
   @@map("users")
+  @@schema("accounts")
 }
 
 enum Role {
   USER
   ADMIN
 
-  @@schema("accounts")
   @@map("role")
+  @@schema("accounts")
 }
 
 model RefreshToken {
-  id        String    @id @db.Uuid @default(uuid(7))
+  id        String    @id @default(uuid(7)) @db.Uuid
   tokenHash String    @unique @map("token_hash")
-  createdAt DateTime  @default(now()) @db.Timestamptz(3) @map("created_at")
-  expiresAt DateTime  @db.Timestamptz(3) @map("expires_at")
-  usedAt    DateTime? @db.Timestamptz(3) @map("used_at")
-  revokedAt DateTime? @db.Timestamptz(3) @map("revoked_at")
-  familyId  String    @db.Uuid @map("family_id")
-  userId    String    @db.Uuid @map("user_id")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  familyId  String    @map("family_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@schema("accounts")
-  @@map("refresh_tokens")
-  
   @@index([userId])
   @@index([familyId])
+  @@map("refresh_tokens")
+  @@schema("accounts")
+}
+
+model Scenario {
+  id           String          @id @default(uuid(7)) @db.Uuid
+  title        String          @db.VarChar(100)
+  synopsis     String          @db.VarChar(1000)
+  mainPrompt   String          @map("main_prompt") @db.Text
+  visibility   Visibility      @default(PRIVATE)
+  status       ScenarioStatus  @default(PUBLISHED)
+  createdAt    DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime        @updatedAt @map("updated_at") @db.Timestamptz(3)
+  authorId     String?         @map("author_id") @db.Uuid
+  author       User?           @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  questions    Question[]
+  contexts     AuthorContext[]
+  scenarioTags ScenarioTag[]
+
+  @@index([authorId])
+  @@index([visibility, status])
+  @@map("scenarios")
+  @@schema("creating")
+}
+
+enum Visibility {
+  PRIVATE
+  PUBLIC
+
+  @@map("visibility")
+  @@schema("creating")
+}
+
+enum ScenarioStatus {
+  PUBLISHED
+  DELETED
+
+  @@map("scenario_status")
+  @@schema("creating")
+}
+
+model Question {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  type            QuestionType
+  label           String           @db.VarChar(255)
+  variableName    String           @map("variable_name") @db.VarChar(50)
+  position        Int
+  scenarioId      String           @map("scenario_id") @db.Uuid
+  scenario        Scenario         @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  questionOptions QuestionOption[]
+
+  @@unique([scenarioId, variableName])
+  @@map("questions")
+  @@schema("creating")
+}
+
+enum QuestionType {
+  FREE_TEXT
+  SINGLE_CHOICE
+  MULTIPLE_CHOICE
+
+  @@map("question_type")
+  @@schema("creating")
+}
+
+model QuestionOption {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  label      String   @db.VarChar(255)
+  position   Int
+  questionId String   @map("question_id") @db.Uuid
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@map("question_options")
+  @@schema("creating")
+}
+
+model AuthorContext {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  content    String   @db.Text
+  position   Int
+  scenarioId String   @map("scenario_id") @db.Uuid
+  scenario   Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+
+  @@index([scenarioId])
+  @@map("author_contexts")
+  @@schema("creating")
+}
+
+model Tag {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  name         String        @unique @db.VarChar(30)
+  scenarioTags ScenarioTag[]
+
+  @@map("tags")
+  @@schema("creating")
+}
+
+model ScenarioTag {
+  scenarioId String   @map("scenario_id") @db.Uuid
+  scenario   Scenario @relation(fields: [scenarioId], references: [id], onDelete: Cascade)
+  tagId      String   @map("tag_id") @db.Uuid
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([scenarioId, tagId])
+  @@index([tagId])
+  @@map("scenario_tags")
+  @@schema("creating")
 }

@@ -1,0 +1,29 @@
+.scenario-card {
+  background-color: var(--color-light);
+  padding: 16px;
+
+  .scenario-title {
+    background-color: var(--color-dark);
+    color: var(--color-light);
+    text-transform: uppercase;
+
+    a {
+      color: var(--color-light);
+    }
+  }
+
+  p {
+    color: var(--color-dark);
+  }
+
+  .tag-list {
+    list-style: none;
+
+    .tag {
+      color: var(--color-light);
+      background-color: var(--color-highlight);
+      display: inline;
+      margin-right: 16px;
+    }
+  }
+}
